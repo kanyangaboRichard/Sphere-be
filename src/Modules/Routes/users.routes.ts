@@ -53,6 +53,20 @@ router.post("/:id/restore", handle(async (req, res) => {
   res.json({ success: true, message: "User restored" });
 }));
 
+// POST /api/users
+router.post(
+  "/",
+  handle(async (req, res) => {
+    const user = await service.create(req.body);
+
+    res.status(201).json({
+      success: true,
+      message: "User created successfully",
+      data: user,
+    });
+  })
+);
+
 // DELETE /api/users/:id/permanent: delete for good (must be in Trash)
 router.delete("/:id/permanent", handle(async (req, res) => {
   await service.deletePermanently(String(req.params.id), getUserId(req)!);

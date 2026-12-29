@@ -1,8 +1,12 @@
 import { FindOptionsSelect, IsNull, Not } from "typeorm";
 import { AppDataSource } from "../../Config/database";
-import { User, UserRole } from "../../Entities/Users";
+import { User, UserRole,UserStatus  } from "../../Entities/Users";
 import { Article } from "../../Entities/Articles";
 import { AuditLog } from "../../Entities/Auditlog";
+import bcrypt from "bcryptjs";
+import { QueryFailedError } from "typeorm";
+import { sendInvitationEmail } from "./email.services";
+
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -54,6 +58,99 @@ export class UserService {
     }
     return user;
   }
+
+  async create(input: unknown) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new HttpError(400, "User details are required");
+  }
+
+  const body = input as Record<string, unknown>;
+
+  const firstName =
+    typeof body.firstName === "string" ? body.firstName.trim() : "";
+
+  const lastName =
+    typeof body.lastName === "string" ? body.lastName.trim() : "";
+
+  const email =
+    typeof body.email === "string"
+      ? body.email.trim().toLowerCase()
+      : "";
+
+  const password =
+    typeof body.password === "string" ? body.password : "";
+
+  const role = body.role ?? UserRole.AUTHOR;
+
+  if (!firstName || !lastName) {
+    throw new HttpError(400, "First name and last name are required");
+  }
+
+  if (firstName.length > 100 || lastName.length > 100) {
+    throw new HttpError(400, "Names must not exceed 100 characters");
+  }
+
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new HttpError(400, "Enter a valid email address");
+  }
+
+  // bcrypt processes at most 72 bytes.
+  if (password.length < 12 || Buffer.byteLength(password, "utf8") > 72) {
+    throw new HttpError(
+      400,
+      "Password must contain at least 12 characters and at most 72 bytes"
+    );
+  }
+
+  // Super admin accounts cannot be created through this endpoint.
+  if (role !== UserRole.ADMIN && role !== UserRole.AUTHOR) {
+    throw new HttpError(400, "Role must be ADMIN or AUTHOR");
+  }
+
+  // Include Trash because email remains unique after soft deletion.
+  const existing = await this.repo
+    .createQueryBuilder("user")
+    .withDeleted()
+    .where("LOWER(user.email) = :email", { email })
+    .getOne();
+
+  if (existing) {
+    throw new HttpError(
+      409,
+      existing.deletedAt
+        ? "This email belongs to a user in Trash. Restore that account."
+        : "A user with this email already exists"
+    );
+  }
+
+  const user = this.repo.create({
+    firstName,
+    lastName,
+    email,
+    password: await bcrypt.hash(password, 12),
+    role,
+    status: UserStatus.ACTIVE,
+  });
+
+  try {
+    await this.repo.save(user);
+  } catch (error) {
+    // Handles concurrent requests using the same email.
+    if (
+      error instanceof QueryFailedError &&
+      (error.driverError as { code?: string }).code === "23505"
+    ) {
+      throw new HttpError(409, "A user with this email already exists");
+    }
+
+    throw error;
+  }
+
+  return this.repo.findOne({
+    where: { id: user.id },
+    select: PUBLIC_SELECT,
+  });
+}
 
   async setAdmin(id: string, makeAdmin: boolean, actorId: string) {
     const user = await this.getTarget(id, actorId);

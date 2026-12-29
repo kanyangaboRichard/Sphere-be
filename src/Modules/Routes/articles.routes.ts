@@ -10,6 +10,8 @@ const articleController = new ArticleController();
 router.get("/", (req, res) => articleController.getAll(req, res));
 router.get("/stats", (req, res) => articleController.getStats(req, res));
 router.get("/slug/:slug", (req, res) => articleController.getBySlug(req, res));
+// Analytics (admin dashboard) — must stay ABOVE "/:id", otherwise "analytics" is read as an article id
+router.get("/analytics", authenticate, (req, res) => articleController.getAnalytics(req, res));
 router.get("/:id", (req, res) => articleController.getOne(req, res));
 
 // Protected

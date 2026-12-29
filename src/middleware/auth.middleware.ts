@@ -57,7 +57,7 @@ export const requireAdmin = async (req: Request, res: Response, next: NextFuncti
       return res.status(403).json({ success: false, message: "Admins only" });
     }
 
-    (req as any).user.role = user.role; // keep in sync with the database
+    (req as any).user.role = user.role; 
     next();
   } catch (err) {
     next(err);

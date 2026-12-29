@@ -9,6 +9,7 @@ import { Media } from "../Entities/Media";
 import { Categories } from "../Entities/Categories";
 import { ShopCategory} from "../Entities/ShopCategories";
 import { ShopProduct } from "../Entities/ShopProducts";
+import { ArticleViewDaily } from "../Entities/ArticleViewDaily";
 
 dotenv.config();
 
@@ -23,7 +24,7 @@ export const AppDataSource = new DataSource({
 
   synchronize: false,
   logging: false,
-  entities: [User, Article, Author, SiteSettings, AuditLog, Media, Categories, ShopCategory, ShopProduct],
+  entities: [User, Article, Author, SiteSettings, AuditLog, Media, Categories, ShopCategory, ShopProduct, ArticleViewDaily],
   migrations: ["src/migrations/*.ts"],
   subscribers: [],
 });

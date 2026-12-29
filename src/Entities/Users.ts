@@ -74,4 +74,10 @@ export class User {
   // Set when the user is moved to Trash; trashed users can't log in
   @DeleteDateColumn({ type: "timestamp", nullable: true })
   deletedAt: Date | null;
+
+  @Column({ type: "varchar", nullable: true })
+invitationTokenHash: string | null;
+
+@Column({ type: "timestamp", nullable: true })
+invitationExpiresAt: Date | null;
 }

@@ -120,4 +120,14 @@ export class ArticleController {
       res.status(400).json({ success: false, message: error.message });
     }
   }
+
+  async getAnalytics(req: Request, res: Response) {
+    try {
+      const data = await articleService.getAnalytics(Number(req.query.days) || 30);
+      res.status(200).json({ success: true, data });
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message });
+    }
+  }
+
 }
